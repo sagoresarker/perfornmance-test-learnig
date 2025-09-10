@@ -1,0 +1,193 @@
+### Go CRUD API Test Suite
+### Make sure the server is running on http://localhost:8080 before executing these tests
+
+@baseUrl = http://localhost:8085
+@apiUrl = {{baseUrl}}/api/v1/users
+
+### 1. Health Check
+GET {{baseUrl}}/health
+
+###
+
+### 2. Create User - John Doe
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "age": 30,
+  "phone": "1234567890"
+}
+
+###
+
+### 3. Create User - Jane Smith
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Jane Smith",
+  "email": "jane@example.com",
+  "age": 25,
+  "phone": "0987654321"
+}
+
+###
+
+### 4. Create User - Bob Johnson
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Bob Johnson",
+  "email": "bob@example.com",
+  "age": 35,
+  "phone": "5555555555"
+}
+
+###
+
+### 5. Get All Users
+GET {{apiUrl}}
+
+###
+
+### 6. Get User by ID (replace 1 with actual user ID from previous responses)
+GET {{apiUrl}}/1
+
+###
+
+### 7. Update User - Change John's name and age
+PUT {{apiUrl}}/1
+Content-Type: application/json
+
+{
+  "name": "John Smith",
+  "age": 31
+}
+
+###
+
+### 8. Partial Update User - Only change age
+PUT {{apiUrl}}/2
+Content-Type: application/json
+
+{
+  "age": 26
+}
+
+###
+
+### 9. Update User Email Only
+PUT {{apiUrl}}/3
+Content-Type: application/json
+
+{
+  "email": "bob.johnson@example.com"
+}
+
+###
+
+### 9.5. Update User Phone Only
+PUT {{apiUrl}}/1
+Content-Type: application/json
+
+{
+  "phone": "9999999999"
+}
+
+###
+
+### 10. Get All Users After Updates
+GET {{apiUrl}}
+
+###
+
+### 11. Get Updated User by ID
+GET {{apiUrl}}/1
+
+###
+
+### 12. Delete User (replace 1 with actual user ID)
+DELETE {{apiUrl}}/1
+
+###
+
+### 13. Get All Users After Deletion
+GET {{apiUrl}}
+
+###
+
+### 14. Test Error Cases
+
+### Try to get non-existent user
+GET {{apiUrl}}/999
+
+###
+
+### Try to create user with invalid email
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Invalid User",
+  "email": "invalid-email",
+  "age": 30
+}
+
+###
+
+### Try to create user with missing required fields
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Incomplete User"
+}
+
+###
+
+### Try to create user with invalid age
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Invalid Age User",
+  "email": "age@example.com",
+  "age": 150
+}
+
+###
+
+### Try to update non-existent user
+PUT {{apiUrl}}/999
+Content-Type: application/json
+
+{
+  "name": "Updated Name"
+}
+
+###
+
+### Try to delete non-existent user
+DELETE {{apiUrl}}/999
+
+###
+
+### 15. Test Duplicate Email (should fail)
+POST {{apiUrl}}
+Content-Type: application/json
+
+{
+  "name": "Duplicate Email User",
+  "email": "jane@example.com",
+  "age": 30
+}
+
+###
+
+### 16. Final Check - Get All Remaining Users
+GET {{apiUrl}}
+
+###

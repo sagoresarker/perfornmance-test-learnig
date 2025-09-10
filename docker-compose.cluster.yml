@@ -1,0 +1,142 @@
+services:
+  # PostgreSQL Primary Database
+  postgres-primary:
+    image: postgres:15
+    platform: linux/arm64
+    container_name: postgres-primary
+    environment:
+      POSTGRES_DB: cruddb
+      POSTGRES_USER: cruduser
+      POSTGRES_PASSWORD: crudpass
+      POSTGRES_REPLICATION_USER: replicator
+      POSTGRES_REPLICATION_PASSWORD: replicatorpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_primary_data:/var/lib/postgresql/data
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=4MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c log_min_duration_statement=200
+      -c log_checkpoints=on
+      -c log_connections=on
+      -c log_disconnections=on
+      -c log_lock_waits=on
+    networks:
+      - postgres-cluster
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cruduser -d cruddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Replica Database
+  postgres-replica:
+    image: postgres:15
+    platform: linux/arm64
+    container_name: postgres-replica
+    environment:
+      POSTGRES_DB: cruddb
+      POSTGRES_USER: cruduser
+      POSTGRES_PASSWORD: crudpass
+      POSTGRES_REPLICATION_USER: replicator
+      POSTGRES_REPLICATION_PASSWORD: replicatorpass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=4MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c log_min_duration_statement=200
+      -c log_checkpoints=on
+      -c log_connections=on
+      -c log_disconnections=on
+      -c log_lock_waits=on
+      -c hot_standby=on
+    networks:
+      - postgres-cluster
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cruduser -d cruddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PgBouncer Connection Pooler
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    platform: linux/arm64
+    container_name: pgbouncer
+    environment:
+      - DB_HOST=postgres-primary
+      - DB_PORT=5432
+      - DB_USER=cruduser
+      - DB_PASSWORD=crudpass
+      - ADMIN_USERS=postgres,cruduser
+      - AUTH_TYPE=scram-sha-256
+    ports:
+      - "5434:5432"
+    networks:
+      - postgres-cluster
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U cruduser -d cruddb || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # pgAdmin for Database Management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    platform: linux/arm64
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "8081:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - postgres-cluster
+    depends_on:
+      - postgres-primary
+      - pgbouncer
+
+volumes:
+  postgres_primary_data:
+  postgres_replica_data:
+  pgadmin_data:
+
+networks:
+  postgres-cluster:
+    driver: bridge
